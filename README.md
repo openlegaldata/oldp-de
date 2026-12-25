@@ -34,6 +34,12 @@ export DJANGO_SETTINGS_MODULE=oldp_de.settings
 export DJANGO_CONFIGURATION=DevDEConfiguration  # For production use `ProdDEConfiguration`
 ```
 
+| Configuration | Use |
+|---|---|
+| `DevDEConfiguration` | Local development |
+| `ProdDEConfiguration` | The German website |
+| `ReplicaDEConfiguration` | OLDP's replica mode (read-only API and MCP server, see OLDP's `docs/replica.md`) with the German court settings. Available with an OLDP release that has replica mode. It needs the environment variables replica mode requires, among them `DJANGO_MARKDOWN_PAGES_DIR`: a replica serves its own legal pages, not the ones of this package. |
+
 Start OLDP as always (from OLDP directory):
 
 ```bash

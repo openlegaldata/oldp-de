@@ -5,6 +5,11 @@ from configurations import values
 
 from oldp.settings import BaseConfiguration, DevConfiguration, ProdConfiguration
 
+try:
+    from oldp.settings import ReplicaSettings
+except ImportError:  # an OLDP release without replica mode
+    ReplicaSettings = None
+
 from oldp_de.courts_de.apps import CourtTypesDE
 
 importer.install()
@@ -79,3 +84,22 @@ class ProdDEConfiguration(BaseDEConfiguration, ProdConfiguration):
     DEBUG = False
 
     ALLOWED_HOSTS = values.ListValue(['de.openlegaldata.io', 'localhost'])
+
+
+if ReplicaSettings is not None:
+
+    class ReplicaDEConfiguration(ReplicaSettings, BaseDEConfiguration):
+        """
+        Replica mode (see OLDP's docs/replica.md) with the German court settings.
+
+        ``ReplicaSettings`` comes first, so everything it fixes wins over this
+        package: the legal pages come from the directory the deployment names
+        (``DJANGO_MARKDOWN_PAGES_DIR`` is required, the German pages shipped
+        here are not used), and the replica layout renders none of the
+        templates of this theme.
+        """
+
+        # The registry listing belongs to the German website, not to a copy of it.
+        MCP_REGISTRY_NAME = ''
+        MCP_REGISTRY_TITLE = ''
+        MCP_REGISTRY_DESCRIPTION = ''
