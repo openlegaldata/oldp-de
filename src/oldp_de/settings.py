@@ -2,6 +2,7 @@ from pathlib import Path
 
 from configurations import importer
 from configurations import values
+from django.core.exceptions import ImproperlyConfigured
 
 from oldp.settings import BaseConfiguration, DevConfiguration, ProdConfiguration
 
@@ -76,6 +77,25 @@ class DevDEConfiguration(BaseDEConfiguration, DevConfiguration):
 
 
 class ProdDEConfiguration(BaseDEConfiguration, ProdConfiguration):
+    # django-configurations takes a setting from the first base class that
+    # has it. BaseDEConfiguration inherits every setting of BaseConfiguration,
+    # so a value that ProdConfiguration overrides does not arrive here: it has
+    # to be declared again in this class.
     DEBUG = False
 
+    # Read from DJANGO_SECRET_KEY; the app does not start without it.
+    SECRET_KEY = values.SecretValue()
+
     ALLOWED_HOSTS = values.ListValue(['de.openlegaldata.io', 'localhost'])
+
+    @classmethod
+    def post_setup(cls):
+        super().post_setup()
+
+        # The default key is in the public source code. Whoever knows the key
+        # can forge everything that is signed with it.
+        if cls.SECRET_KEY == BaseConfiguration.SECRET_KEY:
+            raise ImproperlyConfigured(
+                'Production needs its own DJANGO_SECRET_KEY; '
+                'the default key is public and not accepted.'
+            )
