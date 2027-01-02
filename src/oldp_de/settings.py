@@ -1,3 +1,4 @@
+import copy
 from pathlib import Path
 
 from configurations import importer
@@ -76,6 +77,14 @@ class DevDEConfiguration(BaseDEConfiguration, DevConfiguration):
     MIDDLEWARE = DevConfiguration.MIDDLEWARE
 
 
+def _prod_logging():
+    """Return the base logging config with the app loggers at INFO."""
+    config = copy.deepcopy(BaseDEConfiguration.LOGGING)
+    config['loggers']['oldp']['level'] = 'INFO'
+    config['loggers']['refex']['level'] = 'INFO'
+    return config
+
+
 class ProdDEConfiguration(BaseDEConfiguration, ProdConfiguration):
     # django-configurations takes a setting from the first base class that
     # has it. BaseDEConfiguration inherits every setting of BaseConfiguration,
@@ -87,6 +96,20 @@ class ProdDEConfiguration(BaseDEConfiguration, ProdConfiguration):
     SECRET_KEY = values.SecretValue()
 
     ALLOWED_HOSTS = values.ListValue(['de.openlegaldata.io', 'localhost'])
+
+    # Read from DJANGO_ADMINS ("Name,mail;Name,mail"). Django mails these
+    # addresses a report for every server error (HTTP 500). Empty: no mails.
+    ADMINS = values.SingleNestedTupleValue()
+
+    # Those reports keep the traceback and leave out the request that failed
+    # (URL parameters, form data, cookies, headers).
+    DEFAULT_EXCEPTION_REPORTER = (
+        'oldp.utils.log_privacy.RequestFreeExceptionReporter'
+    )
+
+    # The oldp and refex loggers at INFO, not DEBUG. A dict and not a property
+    # as in ProdConfiguration: the setup reads LOGGING from the class.
+    LOGGING = _prod_logging()
 
     @classmethod
     def post_setup(cls):
